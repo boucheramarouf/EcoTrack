@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #e0f7fa 0%, #80deea 100%);
+            margin: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            padding: 32px 24px;
+        }
+        h1 {
+            text-align: center;
+            color: #0097a7;
+            margin-bottom: 24px;
+        }
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+        .tab {
+            padding: 12px 32px;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            background: #e0f7fa;
+            margin: 0 4px;
+            font-weight: bold;
+            color: #0097a7;
+            transition: background 0.2s;
+        }
+        .tab.active {
+            background: #0097a7;
+            color: #fff;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #0097a7;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #b2ebf2;
+            font-size: 1em;
+        }
+        button {
+            background: #0097a7;
+            color: #fff;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 8px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #006064;
+        }
+        .error {
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .success {
+            color: #388e3c;
+            background: #e8f5e9;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .logout {
+            float: right;
+            background: #d32f2f;
+            margin-top: -8px;
+        }
+        .admin-panel {
+            margin-top: 32px;
+            background: #e0f2f1;
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .user-list {
+            margin-top: 16px;
+        }
+        .user-item {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            padding: 12px 18px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .user-actions button {
+            margin-left: 8px;
+            padding: 6px 16px;
+            font-size: 0.95em;
+        }
+        .charts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 32px;
+            justify-content: center;
+            margin-top: 32px;
+        }
+        .chart-container {
+            background: #e0f2f1;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            min-width: 320px;
+            flex: 1 1 320px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>EcoTrack Dashboard</h1>
+        <div id="auth-section">
+            <div class="tabs">
+                <div class="tab active" id="login-tab">Connexion</div>
+                <div class="tab" id="register-tab">Inscription</div>
+            </div>
+            <div id="login-form">
+                <div id="login-error" class="error" style="display:none;"></div>
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Mot de passe</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <button onclick="login()">Se connecter</button>
+            </div>
+            <div id="register-form" style="display:none;">
+                <div id="register-error" class="error" style="display:none;"></div>
+                <div class="form-group">
+                    <label for="register-email">Email</label>
+                    <input type="email" id="register-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-password">Mot de passe</label>
+                    <input type="password" id="register-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-fullname">Nom complet</label>
+                    <input type="text" id="register-fullname" required>
+                </div>
+                <button onclick="register()">S'inscrire</button>
+            </div>
+        </div>
+        <div id="dashboard-section" style="display:none;">
+            <button class="logout" onclick="logout()">Se déconnecter</button>
+            <div id="welcome"></div>
+            <div class="charts">
+                <div class="chart-container">
+                    <h2>Qualité de l'air (moyennes)</h2>
+                    <canvas id="airChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h2>CO2 - Tendance</h2>
+                    <canvas id="co2Chart"></canvas>
+                </div>
+            </div>
+            <div id="admin-panel" class="admin-panel" style="display:none;">
+                <h2>Gestion des utilisateurs</h2>
+                <div id="user-list" class="user-list"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Tabs gestion
+        document.getElementById('login-tab').onclick = function() {
+            this.classList.add('active');
+            document.getElementById('register-tab').classList.remove('active');
+            document.getElementById('login-form').style.display = '';
+            document.getElementById('register-form').style.display = 'none';
+        };
+        document.getElementById('register-tab').onclick = function() {
+            this.classList.add('active');
+            document.getElementById('login-tab').classList.remove('active');
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('register-form').style.display = '';
+        };
+
+        let token = null;
+        let userRole = null;
+        let userEmail = null;
+
+        function showError(id, message) {
+            const el = document.getElementById(id);
+            el.innerText = message;
+            el.style.display = '';
+        }
+        function hideError(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+
+        const API_URL = "http://127.0.0.1:8000";
+
+        function login() {
+            hideError('login-error');
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            fetch(`${API_URL}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `username=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+            })
+            .then(res => res.json().then(data => ({status: res.status, data})))
+            .then(({status, data}) => {
+                if (status !== 200) {
+                    showError('login-error', data.detail || 'Erreur de connexion');
+                } else {
+                    token = data.access_token;
+                    userEmail = email;
+                    getUserRole().then(() => {
+                        document.getElementById('auth-section').style.display = 'none';
+                        document.getElementById('dashboard-section').style.display = '';
+                        document.getElementById('welcome').innerHTML = `<h2>Bienvenue, ${userEmail} (${userRole})</h2>`;
+                        if (userRole === 'admin') {
+                            document.getElementById('admin-panel').style.display = '';
+                            loadUsers();
+                        } else {
+                            document.getElementById('admin-panel').style.display = 'none';
+                        }
+                        loadStats();
+                    });
+                }
+            });
+        }
+
+        function register() {
+            hideError('register-error');
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const fullName = document.getElementById('register-fullname').value;
+            fetch(`${API_URL}/auth/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, full_name: fullName })
+            })
+            .then(res => res.json().then(data => ({status: res.status, data})))
+            .then(({status, data}) => {
+                if (status !== 201 && status !== 200) {
+                    showError('register-error', data.detail || 'Erreur lors de l’inscription');
+                } else {
+                    document.getElementById('register-form').style.display = 'none';
+                    document.getElementById('login-form').style.display = '';
+                    document.getElementById('login-tab').classList.add('active');
+                    document.getElementById('register-tab').classList.remove('active');
+                }
+            });
+        }
+
+        function logout() {
+            token = null;
+            userRole = null;
+            userEmail = null;
+            document.getElementById('dashboard-section').style.display = 'none';
+            document.getElementById('auth-section').style.display = '';
+            document.getElementById('login-form').reset();
+            document.getElementById('register-form').reset();
+        }
+
+        async function getUserRole() {
+            // On récupère le rôle via l’endpoint admin/users/ (si admin) ou via le token
+            // Ici, on suppose que le token contient le rôle (sinon, il faut un endpoint /me)
+            // Pour la démo, on le décode côté client
+            if (!token) return;
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            userRole = payload.role || 'user';
+        }
+
+        function loadStats() {
+            // Air quality averages
+            fetch(`${API_URL}/stats/air/averages?from_date=2025-01-01&to_date=2025-12-31&zone=1`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(res => res.json())
+            .then(data => {
+                const ctx = document.getElementById('airChart').getContext('2d');
+                let labels = [];
+                let values = [];
+                if (data.averages && data.averages.length > 0) {
+                    labels = data.averages.map(a => a.parameter || a.category);
+                    values = data.averages.map(a => a.avg_value || 0);
+                }
+                new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: ['#0097a7','#80deea','#4dd0e1','#26c6da','#00bcd4'],
+                        }]
+                    },
+                    options: {
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            });
+            // CO2 trend
+            fetch(`${API_URL}/stats/co2/trend?zone=1&period=monthly`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(res => res.json())
+            .then(data => {
+                const ctx = document.getElementById('co2Chart').getContext('2d');
+                let labels = [];
+                let values = [];
+                if (data.trend && data.trend.length > 0) {
+                    labels = data.trend.map(t => t.period);
+                    values = data.trend.map(t => t.value);
+                }
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'CO2 (tendance)',
+                            data: values,
+                            borderColor: '#0097a7',
+                            backgroundColor: 'rgba(0,151,167,0.1)',
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            });
+        }
+
+        function loadUsers() {
+            fetch(`${API_URL}/admin/users/?page=1&page_size=20`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(res => res.json())
+            .then(data => {
+                const userList = document.getElementById('user-list');
+                userList.innerHTML = '';
+                if (data.users && data.users.length > 0) {
+                    data.users.forEach(user => {
+                        const div = document.createElement('div');
+                        div.className = 'user-item';
+                        div.innerHTML = `
+                            <span><b>${user.full_name || user.email}</b> (${user.role}) - ${user.is_active ? 'Actif' : 'Inactif'}</span>
+                            <span class="user-actions">
+                                <button onclick="toggleUserActive(${user.id})">Activer/Désactiver</button>
+                                <button onclick="deleteUser(${user.id})">Supprimer</button>
+                                <button onclick="changeUserRole(${user.id}, '${user.role === 'admin' ? 'user' : 'admin'}')">Changer rôle</button>
+                            </span>
+                        `;
+                        userList.appendChild(div);
+                    });
+                } else {
+                    userList.innerHTML = '<i>Aucun utilisateur trouvé.</i>';
+                }
+            });
+        }
+
+        function toggleUserActive(id) {
+            fetch(`${API_URL}/admin/users/${id}/toggle-active`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            }).then(() => loadUsers());
+        }
+        function deleteUser(id) {
+            fetch(`${API_URL}/admin/users/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            }).then(() => loadUsers());
+        }
+        function changeUserRole(id, role) {
+            fetch(`${API_URL}/admin/users/${id}/change-role`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role })
+            }).then(() => loadUsers());
+        }
+    </script>
+</body>
+</html>
